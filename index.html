@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Tic-Tac-Toe: Ultimate</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #050510;
+            --p1-color: #00ffff; /* Cyan */
+            --p2-color: #ff00ff; /* Pink */
+            --ai-color: #ff3333; /* Red */
+            --local-color: #00ff00; /* Green for Local */
+            --grid-color: #5d2f91;
+            --text-color: #e0e0e0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+
+        .nav-back-btn {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(255, 255, 255, 0.1); border: 1px solid var(--p1-color);
+            color: #fff; padding: 10px 15px; font-size: 1.2rem; border-radius: 5px; cursor: pointer; z-index: 100;
+        }
+
+        #ad-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.96); z-index: 2000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+
+        .main-wrapper { position: relative; width: 100%; max-width: 500px; height: 100vh; display: flex; justify-content: center; align-items: center; }
+        .screen {
+            position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+            transition: opacity 0.3s;
+        }
+        .hidden { display: none !important; }
+
+        h1 { font-size: 2.2rem; text-transform: uppercase; margin-bottom: 1.5rem; text-shadow: 0 0 10px var(--p1-color), 0 0 20px var(--p2-color); text-align: center; }
+
+        button {
+            font-family: 'Orbitron', sans-serif; background: transparent; color: #fff;
+            border: 2px solid var(--p1-color); padding: 12px 20px; font-size: 1rem;
+            cursor: pointer; text-transform: uppercase; margin: 8px; width: 260px;
+            box-shadow: 0 0 10px var(--p1-color); transition: all 0.3s; border-radius: 5px;
+        }
+        button:hover { background: var(--p1-color); color: #000; box-shadow: 0 0 20px var(--p1-color); }
+        
+        .btn-friend { border-color: #ff00ff; box-shadow: 0 0 10px #ff00ff; }
+        .btn-friend:hover { background: #ff00ff; color: #fff; }
+        
+        .btn-ai { border-color: var(--ai-color); box-shadow: 0 0 10px var(--ai-color); }
+        .btn-ai:hover { background: var(--ai-color); color: #fff; }
+
+        .btn-local { border-color: var(--local-color); box-shadow: 0 0 10px var(--local-color); }
+        .btn-local:hover { background: var(--local-color); color: #000; }
+
+        .btn-bonus { border-color: #ffd700; color: #ffd700; box-shadow: 0 0 10px #ffd700; }
+        
+        .board {
+            display: grid; grid-template-columns: repeat(3, 80px); grid-template-rows: repeat(3, 80px);
+            gap: 5px; background: var(--grid-color); box-shadow: 0 0 15px var(--grid-color); border: 2px solid var(--grid-color);
+            margin-bottom: 20px;
+        }
+        .cell {
+            background-color: var(--bg-color); display: flex; justify-content: center; align-items: center;
+            font-size: 3rem; cursor: pointer;
+        }
+        .winning-line { position: absolute; height: 6px; background: #fff; transform-origin: left center; z-index: 10; display: none; box-shadow: 0 0 10px #fff; }
+        
+        .chat-container { width: 90%; height: 120px; background: rgba(0,0,0,0.5); border: 1px solid #333; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 5px; font-size: 0.8rem; }
+        .msg-me { text-align: right; color: var(--p2-color); } .msg-opp { text-align: left; color: var(--p1-color); }
+        .chat-input-area { display: flex; border-top: 1px solid #333; }
+        .chat-input-area input { flex: 1; background: transparent; border: none; color: #fff; padding: 10px; outline: none; }
+        .chat-input-area button { width: auto; margin:0; padding: 0 20px; }
+        .room-input { background: rgba(255,255,255,0.1); border: 1px solid var(--p1-color); color: #fff; padding: 10px; font-family: 'Orbitron'; font-size: 1.2rem; text-align: center; margin-bottom: 10px; width: 250px; outline: none; }
+
+    </style>
+</head>
+<body>
+
+    <div id="ad-overlay" class="hidden"></div>
+
+    <div class="main-wrapper">
+        
+        <!-- START SCREEN -->
+        <div id="start-screen" class="screen">
+            <h1>Neon<br>Tic-Tac-Toe</h1>
+            <button id="btn-local" class="btn-local">👥 2 Players (Local)</button>
+            <button id="btn-ai" class="btn-ai">🤖 Play vs Computer</button>
+            <button id="btn-random">Random Match</button>
+            <button id="btn-friend-menu" class="btn-friend">Play with Friend</button>
+            <button id="btn-bonus" class="btn-bonus">🎁 Free Bonus</button>
+        </div>
+
+        <!-- FRIEND MENU -->
+        <div id="friend-screen" class="screen hidden">
+            <div class="nav-back-btn" onclick="window.history.back()">&#8592;</div>
+            <h2 style="margin-bottom: 30px; color: var(--p2-color);">Friend Zone</h2>
+            <button id="btn-create-room">Create Room</button>
+            <div id="room-code-display" class="hidden" style="text-align:center;">
+                <p>Code:</p><div style="font-size: 2.5rem; color: #ffd700; letter-spacing: 5px; margin: 10px 0;" id="code-text"></div><p style="font-size: 0.8rem; color: #aaa;">Waiting...</p>
+            </div>
+            <p style="margin: 10px;">- OR -</p>
+            <input type="number" id="room-input" class="room-input" placeholder="Enter Code">
+            <button id="btn-join-room" class="btn-friend">Join Room</button>
+        </div>
+
+        <!-- LOADING -->
+        <div id="loading-screen" class="screen hidden">
+            <div class="nav-back-btn" onclick="window.history.back()">&#8592;</div>
+            <div class="spinner" style="width:50px;height:50px;border:5px solid #333;border-top:5px solid #0ff;border-radius:50%;animation:spin 1s infinite"></div>
+            <p id="loading-status" style="margin-top:20px; font-size:1.2rem;">Connecting...</p>
+            <style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="game-screen" class="screen hidden">
+            <div class="nav-back-btn" onclick="window.history.back()" id="game-back-btn">&#8592;</div>
+            
+            <div class="players-info" style="display:flex; justify-content:space-between; width:90%; margin-bottom:20px;">
+                <div style="width: 45%; text-align:center; border:1px solid #333; padding:10px;" id="badge-x"><span style="color:#0ff; font-weight:bold;">X</span> YOU</div>
+                <div style="width: 45%; text-align:center; border:1px solid #333; padding:10px;" id="badge-o"><span style="color:#f0f; font-weight:bold;">O</span> ENEMY</div>
+            </div>
+            <div id="status-display" style="margin-bottom:15px; font-size: 1.2rem;">Your Turn</div>
+            <div style="position:relative">
+                <div class="board" id="game-board"></div>
+                <div id="winning-line" class="winning-line"></div>
+            </div>
+            <div id="end-controls" style="display:none; gap:10px; margin-bottom:10px; width: 100%; justify-content: center;">
+                <button id="btn-rematch" style="width: auto;">Again</button> 
+                <button id="btn-exit" style="width: auto; border-color: #ff0055;">Exit</button>
+            </div>
+            <div class="chat-container" id="chat-box-wrapper">
+                <div id="chat-messages" class="chat-messages"></div>
+                <div class="chat-input-area">
+                    <input id="chat-input" placeholder="Chat..."><button id="btn-send">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, update, remove, push, onDisconnect, runTransaction, get } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        // =========================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCxPyHljOiNWec4H0XZ0zRT4dgJd9g_Fb4",
+            authDomain: "chat-game-8350b.firebaseapp.com",
+            databaseURL: "https://chat-game-8350b-default-rtdb.firebaseio.com",
+            projectId: "chat-game-8350b",
+            storageBucket: "chat-game-8350b.firebasestorage.app",
+            messagingSenderId: "131885394624",
+            appId: "1:131885394624:web:230a4fe53d0dd0a14adb25"
+        };
+        const ADSTERRA_LINK = "https://otieu.com/4/10373705"; 
+        // =========================================================
+
+        let db;
+        try { const app = initializeApp(firebaseConfig); db = getDatabase(app); } catch(e){ console.log(e); }
+
+        const myId = 'u_' + Math.random().toString(36).substr(2,6);
+        let currentGameId = null, mySymbol = null, unsubscribe = null;
+        
+        // --- GAME MODES ---
+        let isAiMode = false;
+        let isLocalMode = false; // New Flag for 2 Player Local
+        let localBoard = [];
+        let aiTurnActive = false;
+        let localTurn = 'X'; // Tracks turn in Local Mode
+
+        const el = (id) => document.getElementById(id);
+
+        // Navigation
+        window.history.replaceState({ screen: 'start' }, 'Start', '#start');
+        function navigateTo(s) {
+            Object.values({ s: el('start-screen'), f: el('friend-screen'), l: el('loading-screen'), g: el('game-screen') }).forEach(x => x.classList.add('hidden'));
+            const t = (s === 'start') ? el('start-screen') : (s === 'friend') ? el('friend-screen') : (s === 'loading') ? el('loading-screen') : el('game-screen');
+            t.classList.remove('hidden');
+            if(s !== 'start') window.history.pushState({ screen: s }, s, `#${s}`);
+        }
+        window.onpopstate = function(e) {
+            if(e.state && e.state.screen) {
+                Object.values({ s: el('start-screen'), f: el('friend-screen'), l: el('loading-screen'), g: el('game-screen') }).forEach(x => x.classList.add('hidden'));
+                const s = e.state.screen;
+                if(s==='friend') el('friend-screen').classList.remove('hidden');
+                else if(s==='loading') el('loading-screen').classList.remove('hidden');
+                else if(s==='game') el('game-screen').classList.remove('hidden');
+                else el('start-screen').classList.remove('hidden');
+                if(s === 'start') cleanupGame();
+            } else {
+                el('start-screen').classList.remove('hidden');
+                el('friend-screen').classList.add('hidden');
+                el('loading-screen').classList.add('hidden');
+                el('game-screen').classList.add('hidden');
+                cleanupGame();
+            }
+        };
+
+        // Events
+        el('btn-local').onclick = startLocalGame; // NEW BUTTON
+        el('btn-ai').onclick = startAiGame;
+        el('btn-random').onclick = startRandomMatch;
+        el('btn-friend-menu').onclick = () => navigateTo('friend');
+        el('btn-create-room').onclick = createPrivateRoom;
+        el('btn-join-room').onclick = joinPrivateRoom;
+        el('btn-send').onclick = sendChat;
+        el('btn-exit').onclick = () => { window.history.go(-1); };
+        el('btn-bonus').onclick = () => playAd();
+        el('btn-rematch').onclick = () => { playAd(true); };
+
+        function cleanupGame() {
+            el('room-code-display').classList.add('hidden');
+            el('btn-create-room').style.display = 'block';
+            el('game-board').innerHTML = '';
+            if(unsubscribe) { unsubscribe(); unsubscribe = null; }
+            currentGameId = null;
+            isAiMode = false;
+            isLocalMode = false;
+        }
+
+        // --- AD LOGIC ---
+        function playAd(isRematch = false) {
+            window.open(ADSTERRA_LINK, '_blank');
+            el('ad-overlay').classList.remove('hidden');
+            el('ad-overlay').innerHTML = `
+                <h2 style="color:#fff;text-align:center;">AD OPENED<br>IN NEW TAB</h2>
+                <div style="color:#aaa;margin:20px;text-align:center;font-size:0.9rem;">Don't press Back.<br>Switch Tabs or Close Ad to return.</div>
+                <div id="ad-timer-text" style="font-size:3rem;color:#0ff;">5</div>
+                <button id="btn-close-ad" style="display:none;width:auto;border:2px solid #fff;margin-top:20px;padding:12px 25px;background:#000;color:#fff;border-radius:20px;">I'M BACK</button>
+            `;
+            let t = 5; 
+            const timer = setInterval(() => {
+                t--; if(el('ad-timer-text')) el('ad-timer-text').innerText = t;
+                if(t<=0) { clearInterval(timer); if(el('btn-close-ad')) el('btn-close-ad').style.display = 'block'; }
+            }, 1000);
+
+            setTimeout(() => {
+                const btn = el('btn-close-ad');
+                if(btn) btn.onclick = () => {
+                    el('ad-overlay').classList.add('hidden');
+                    if(isRematch) {
+                        if(isAiMode) startAiGame(); 
+                        else if(isLocalMode) startLocalGame(); // Restart Local Game
+                        else {
+                            el('btn-rematch').innerText = "Waiting...";
+                            update(ref(db, `games/${currentGameId}/rematch`), { [mySymbol]: true });
+                        }
+                    }
+                };
+            }, 1000);
+        }
+
+        // --- LOCAL MULTIPLAYER (1 PHONE, 2 FRIENDS) ---
+        function startLocalGame() {
+            isLocalMode = true; isAiMode = false;
+            localBoard = Array(9).fill("");
+            localTurn = 'X';
+            currentGameId = 'local';
+            
+            navigateTo('game');
+            el('chat-box-wrapper').style.display = 'none';
+            el('badge-x').innerHTML = '<span style="color:#0ff">X</span> PLAYER 1';
+            el('badge-o').innerHTML = '<span style="color:#f0f">O</span> PLAYER 2';
+            el('status-display').innerText = "Player 1 (X) Turn";
+            
+            renderLocal();
+        }
+
+        function handleLocalMove(i) {
+            if(localBoard[i] !== "" || checkWin(localBoard)) return;
+            
+            // Mark board
+            localBoard[i] = localTurn;
+            
+            // Check Win/Draw
+            if(checkWin(localBoard)) { 
+                renderLocal();
+                endGameLocal(localTurn); 
+                return; 
+            }
+            if(!localBoard.includes("")) { 
+                renderLocal();
+                endGameLocal('draw'); 
+                return; 
+            }
+
+            // Switch Turn
+            localTurn = (localTurn === 'X') ? 'O' : 'X';
+            el('status-display').innerText = `Player ${localTurn === 'X' ? '1 (X)' : '2 (O)'} Turn`;
+            renderLocal();
+        }
+
+        // --- AI MODE (UNBEATABLE) ---
+        function startAiGame() {
+            isAiMode = true; isLocalMode = false;
+            mySymbol = 'X';
+            localBoard = Array(9).fill("");
+            currentGameId = 'ai_mode';
+            
+            navigateTo('game');
+            el('chat-box-wrapper').style.display = 'none';
+            el('badge-x').innerHTML = '<span style="color:#0ff">X</span> YOU';
+            el('badge-o').innerHTML = '<span style="color:#ff3333">O</span> CPU (AI)';
+            
+            renderLocal();
+        }
+
+        function handleAiMove(i) {
+            if(localBoard[i] !== "" || checkWin(localBoard) || !localBoard.includes("")) return;
+            
+            // Human Move
+            localBoard[i] = 'X';
+            renderLocal();
+
+            if(checkWin(localBoard)) { endGameLocal('X'); return; }
+            if(!localBoard.includes("")) { endGameLocal('draw'); return; }
+
+            // AI Move
+            aiTurnActive = true;
+            el('status-display').innerText = "Computer is thinking...";
+            
+            setTimeout(() => {
+                const best = minimaxRoot(localBoard);
+                localBoard[best] = 'O';
+                renderLocal();
+                aiTurnActive = false;
+                
+                if(checkWin(localBoard)) { endGameLocal('O'); return; }
+                if(!localBoard.includes("")) { endGameLocal('draw'); return; }
+            }, 600);
+        }
+
+        // Shared Logic for AI & Local Render
+        function renderLocal() {
+            el('game-board').innerHTML = '';
+            for(let i=0; i<9; i++) {
+                const c = document.createElement('div');
+                c.className = 'cell'; 
+                if(localBoard[i]) c.innerHTML = `<span style="color:${localBoard[i]==='X'?'#0ff':(isAiMode ? '#ff3333' : '#f0f')}">${localBoard[i]}</span>`;
+                
+                c.onclick = () => { 
+                    if(isAiMode && !aiTurnActive) handleAiMove(i);
+                    else if(isLocalMode) handleLocalMove(i);
+                };
+                el('game-board').appendChild(c);
+            }
+            if(isAiMode && !checkWin(localBoard) && localBoard.includes("")) {
+                if(!aiTurnActive) el('status-display').innerText = "Your Turn";
+                el('end-controls').style.display = 'none';
+            }
+            // For local mode, status is updated in handleLocalMove
+            if(isLocalMode && !checkWin(localBoard) && localBoard.includes("")) {
+                el('end-controls').style.display = 'none';
+            }
+            el('winning-line').style.display = 'none';
+        }
+
+        function endGameLocal(winner) {
+            el('end-controls').style.display = 'flex';
+            const combo = checkWin(localBoard);
+            if(combo) drawLine(combo, winner);
+
+            if(winner === 'draw') {
+                el('status-display').innerText = "It's a Draw!";
+            } else {
+                if(isAiMode) {
+                    el('status-display').innerText = winner === 'X' ? "YOU WON!" : "COMPUTER WINS!";
+                } else {
+                    el('status-display').innerText = winner === 'X' ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!";
+                }
+            }
+        }
+
+        // Minimax Algorithm (Same as before)
+        function minimaxRoot(board) {
+            let bestScore = -Infinity; let move = -1;
+            for(let i=0; i<9; i++) {
+                if(board[i] === "") {
+                    board[i] = 'O'; let score = minimax(board, 0, false); board[i] = "";
+                    if(score > bestScore) { bestScore = score; move = i; }
+                }
+            } return move;
+        }
+        function minimax(board, depth, isMaximizing) {
+            let scores = { 'O': 10, 'X': -10, 'tie': 0 };
+            let winner = checkWinnerForMinimax(board);
+            if(winner) return scores[winner];
+            if(isMaximizing) {
+                let bestScore = -Infinity;
+                for(let i=0; i<9; i++) {
+                    if(board[i] === "") { board[i] = 'O'; let score = minimax(board, depth+1, fa
